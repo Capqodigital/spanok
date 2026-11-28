@@ -27,23 +27,43 @@
     --bg: #fbf3ea; --card: #fffaf4; --field: #ffffff; --ink: #2b2a4c; --muted: #6b6676; --line: #eadccd;
     --accent: #ef9f5c; --accent-ink: #ffffff; --peach: #fde3cb; --soft: #fbe6d2; --soft-ink: #8a4b14;
     --icon: #c0763a; --leaf: #b8c49a; --warn: #c2410c; --shadow: 0 6px 18px rgba(120, 80, 40, .08);
+    --glow1: #fdd3ad; --glow2: #dfe8cc; --glow3: #dce6fb;
     --r-card: 22px; --r-btn: 20px; --r-field: 12px; --r-small: 10px;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #1f1d2b; --card: #2b2736; --field: #24212f; --ink: #f8efe6; --muted: #b8adb8; --line: #3d3546;
       --accent: #dfa575; --accent-ink: #1f1d2b; --peach: #3f3338; --soft: #3a3242; --soft-ink: #f0c49c;
-      --icon: #e3ac7b; --leaf: #7d8a66; --warn: #fb923c; --shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+      --icon: #e3ac7b; --leaf: #7d8a66; --warn: #fb923c; --shadow: 0 6px 18px rgba(0, 0, 0, .3);
+      --glow1: #4a3540; --glow2: #2c3730; --glow3: #2b3150; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
     font: 500 16px/1.45 "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   button, input, textarea { font-family: inherit; }
+  /* Pozadie: jemné teplé žiare + listy a hviezdičky, pevne za obsahom (farbu nesie html). */
+  body { background: transparent; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(55% 35% at 90% 0%, var(--glow1), transparent 70%),
+      radial-gradient(60% 40% at 0% 100%, var(--glow2), transparent 70%),
+      radial-gradient(45% 30% at 100% 65%, var(--glow3), transparent 70%),
+      radial-gradient(40% 25% at 0% 35%, color-mix(in srgb, var(--glow1) 60%, transparent), transparent 70%); }
+  .decor { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; color: var(--leaf); }
+  .decor svg { position: absolute; }
+  .decor .l1 { left: -18px; bottom: 70px; width: 150px; opacity: .55; }
+  .decor .l2 { right: -26px; top: 38%; width: 120px; opacity: .4; transform: scaleX(-1) rotate(-20deg); }
+  .decor .st { color: var(--accent); opacity: .45; }
+  @media (min-width: 700px) {
+    .decor .l1 { width: 260px; left: 4%; bottom: 90px; opacity: .7; }
+    .decor .l2 { width: 220px; right: 5%; top: 20%; opacity: .6; }
+  }
   b, h1, h2, .next, .now, .btn { font-weight: 700; }
   input[type=time], .stat b, .calc, .hist div { font-variant-numeric: tabular-nums; }
   svg.i { width: 22px; height: 22px; flex: none; }
   main { max-width: 560px; margin: 0 auto; padding: 4px 16px calc(104px + env(safe-area-inset-bottom)); }
   header { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px;
-    position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 0 10px; }
+    position: sticky; top: 0; z-index: 5; padding: 12px 0 10px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); }
   header h1 { font-size: 26px; margin: 0; text-align: center; letter-spacing: -.01em; line-height: 1.1; }
   header small { display: block; font-size: 14px; color: var(--muted); font-weight: 600; margin-top: 2px; }
   .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center;
@@ -114,6 +134,10 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px;
     transition: background .2s ease; }
   nav svg { width: 24px; height: 24px; }
+  @media (min-width: 600px) {
+    nav { left: 50%; right: auto; width: 560px; transform: translateX(-50%); border: 1px solid var(--line);
+      border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: var(--shadow); }
+  }
   nav button[aria-current=page] { background: var(--peach); color: var(--soft-ink); font-weight: 700; }
   .hist { width: 100%; text-align: left; display: block; border: 1px solid var(--line); background: var(--card);
     color: var(--ink); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); }
@@ -132,6 +156,19 @@
 </style>
 </head>
 <body>
+<div class="decor" aria-hidden="true">
+  <svg class="l1" viewBox="0 0 150 170" fill="currentColor"><path d="M20 168C40 120 70 70 130 10" stroke="currentColor" stroke-width="2.5" fill="none"/>
+    <ellipse cx="40" cy="128" rx="16" ry="7" transform="rotate(-55 40 128)"/><ellipse cx="60" cy="140" rx="16" ry="7" transform="rotate(15 60 140)"/>
+    <ellipse cx="62" cy="92" rx="16" ry="7" transform="rotate(-60 62 92)"/><ellipse cx="84" cy="104" rx="16" ry="7" transform="rotate(10 84 104)"/>
+    <ellipse cx="88" cy="58" rx="15" ry="6.5" transform="rotate(-65 88 58)"/><ellipse cx="108" cy="70" rx="15" ry="6.5" transform="rotate(5 108 70)"/>
+    <ellipse cx="122" cy="22" rx="13" ry="6" transform="rotate(-70 122 22)"/></svg>
+  <svg class="l2" viewBox="0 0 150 170" fill="currentColor"><path d="M20 168C40 120 70 70 130 10" stroke="currentColor" stroke-width="2.5" fill="none"/>
+    <ellipse cx="40" cy="128" rx="16" ry="7" transform="rotate(-55 40 128)"/><ellipse cx="62" cy="92" rx="16" ry="7" transform="rotate(-60 62 92)"/>
+    <ellipse cx="84" cy="104" rx="16" ry="7" transform="rotate(10 84 104)"/><ellipse cx="108" cy="70" rx="15" ry="6.5" transform="rotate(5 108 70)"/></svg>
+  <svg class="st" style="left:12%;top:16%;width:14px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.8L22 10l-5.6 4.6L18 22l-6-3.8L6 22l1.6-7.4L2 10l7.4-1.2Z"/></svg>
+  <svg class="st" style="right:14%;top:58%;width:10px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.8L22 10l-5.6 4.6L18 22l-6-3.8L6 22l1.6-7.4L2 10l7.4-1.2Z"/></svg>
+  <svg class="st" style="left:7%;top:62%;width:8px" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+</div>
 <main id="app"></main>
 <nav>
   <button data-tab="day"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Deň</button>
