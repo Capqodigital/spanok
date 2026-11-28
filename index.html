@@ -27,14 +27,14 @@
     --bg: #fbf3ea; --card: #fffaf4; --field: #ffffff; --ink: #2b2a4c; --muted: #6b6676; --line: #eadccd;
     --accent: #ef9f5c; --accent-ink: #ffffff; --peach: #fde3cb; --soft: #fbe6d2; --soft-ink: #8a4b14;
     --icon: #c0763a; --leaf: #b8c49a; --warn: #c2410c; --shadow: 0 6px 18px rgba(120, 80, 40, .08);
-    --glow1: #fdd3ad; --glow2: #dfe8cc; --glow3: #dce6fb;
+    --glow1: #fdd3ad; --glow2: #dfe8cc; --glow3: #dce6fb; --night-bg: #2b2a4c; --night-ink: #fff7ef;
     --r-card: 22px; --r-btn: 20px; --r-field: 12px; --r-small: 10px;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #1f1d2b; --card: #2b2736; --field: #24212f; --ink: #f8efe6; --muted: #b8adb8; --line: #3d3546;
       --accent: #dfa575; --accent-ink: #1f1d2b; --peach: #3f3338; --soft: #3a3242; --soft-ink: #f0c49c;
       --icon: #e3ac7b; --leaf: #7d8a66; --warn: #fb923c; --shadow: 0 6px 18px rgba(0, 0, 0, .3);
-      --glow1: #4a3540; --glow2: #2c3730; --glow3: #2b3150; }
+      --glow1: #4a3540; --glow2: #2c3730; --glow3: #2b3150; --night-bg: #3a3456; --night-ink: #fff7ef; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
@@ -78,6 +78,10 @@
   .next .go { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
     display: grid; place-items: center; flex: none; }
   .next .go .i { width: 20px; height: 20px; color: inherit; }
+  .next.night { background: var(--night-bg); color: var(--night-ink); }
+  .next.night > .i { color: #f5c48f; }
+  .next.night small { color: color-mix(in srgb, var(--night-ink) 75%, transparent); }
+  .next.night .go { background: #f5c48f; color: #2b2a4c; }
   .next:active, .now:active, .chip:active, .btn:active, .icon-btn:active { transform: scale(.97); }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px 4px 10px;
@@ -183,13 +187,15 @@
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { emptyDay, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=8'; // verzia drží index a logiku v súlade po nasadení
+import { emptyDay, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=9'; // verzia drží index a logiku v súlade po nasadení
 
 const KEY = 'spanok.v1';
 let db = load();
 let tab = 'day';
 // Po polnoci (do 5:00) je otvorená ešte včerajšia noc.
 let cur = keyOf(new Date(Date.now() - (new Date().getHours() < 5 ? 864e5 : 0)));
+const isNightTime = () => { const h = new Date().getHours(); return h >= 20 || h < 6; };
+const nightKey = () => keyOf(new Date(Date.now() - (new Date().getHours() < 6 ? 864e5 : 0)));
 
 function load() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -289,7 +295,8 @@ function renderDay() {
   const filled = [!!d.wake, ...d.naps.map(n => !!(n.settle || n.start || n.end)), !!(d.bed.settle || d.bed.start), d.night.length > 0];
   const stepId = !step ? 'noc' : step.path[0] === 'wake' ? 'rano' : step.path[0] === 'naps' ? 'n' + step.path[1] : 'vecer';
   const lastFilled = ids[filled.lastIndexOf(true)];
-  const dflt = id => id === 'rano' || id === lastFilled || (!lastFilled && id === stepId);
+  const night = isNightTime() && (cur === nightKey() || cur === keyOf(new Date()));
+  const dflt = id => id === 'rano' || id === lastFilled || (!lastFilled && id === stepId) || (night && id === 'noc');
   const lastBo = c.bo3 ?? c.bo2 ?? c.bo1;
   // Bdelé okno, ktoré práve beží, je otvorené.
   const [n0, n1] = d.naps;
@@ -309,9 +316,12 @@ function renderDay() {
     <h1>${dateLabel(cur)} <small>${WEEKDAY[dt.getDay()]}${isToday ? ' · dnes' : ''}</small></h1>
     ${cur < keyOf(new Date()) ? `<button class="icon-btn" data-shift="1" aria-label="Ďalší deň">${I.right}</button>` : I.sprig}
   </header>
-  <button class="next" ${step ? `data-step="${step.path.join('.')}"` : 'data-night'}>${nextIcon}
+  ${night ? (() => { const n = (db[nightKey()]?.night || []).length; return `<button class="next night" data-nightnow>${I.moon}
+    <span>Nočné budenie<small>uloží sa aktuálny čas${n ? ` · v noci už ${n}×` : ''}</small></span>
+    <span class="go">${I.right}</span></button>`; })() : ''}
+  ${step || !night ? `<button class="next" ${step ? `data-step="${step.path.join('.')}"` : 'data-night'}>${nextIcon}
     <span>${step ? step.label : 'Nočné budenie'}<small>uloží sa aktuálny čas</small></span>
-    <span class="go">${I.right}</span></button>
+    <span class="go">${I.right}</span></button>` : ''}
   <section class="stats">
     <div class="stat">${I.bed}<b>${fmt(c.naps) || '–'}</b><span>denné spánky</span></div>
     <div class="stat">${I.glass}<b>${fmt(lastBo) || '–'}</b><span>bdelé okno</span></div>
@@ -393,6 +403,11 @@ document.addEventListener('click', e => {
     const p = pathOf(ds.step || ds.now);
     set(day(), p, nowHM()); save(); toast('Uložené ' + nowHM()); render(); return;
   }
+  if ('nightnow' in ds) {
+    const k = nightKey(), t = nowHM();
+    (db[k] ||= emptyDay()).night.push({ t, note: '' }); save();
+    toast(k === cur ? 'Budenie ' + t : `Budenie ${t} → noc ${dateLabel(k)}`); render(); return;
+  }
   if ('night' in ds) { day().night.push({ t: nowHM(), note: '' }); save(); toast('Budenie ' + nowHM()); render(); return; }
   if (ds.nightDel) { if (confirm('Zmazať toto budenie?')) { day().night.splice(+ds.nightDel, 1); save(); render(); } return; }
   if (ds.chip) {
@@ -460,6 +475,9 @@ async function restore(file) {
 }
 
 render();
+const idleRender = () => { if (tab === 'day' && !document.activeElement?.matches('input, textarea')) render(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) idleRender(); });
+setInterval(idleRender, 60000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
