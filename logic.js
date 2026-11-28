@@ -15,6 +15,20 @@ export const dur = (a, b) => {
 };
 
 export const fmt = m => (m == null ? '' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+// Ručne napísaný čas -> 'HH:MM'. '950'/'0950'/'9:50'/'9.50' -> '09:50', '7' -> '07:00',
+// prázdne -> '', neplatné -> null.
+export function parseTime(str) {
+  const s = String(str ?? '').trim();
+  if (!s) return '';
+  let h, m;
+  const parts = s.split(/[:.,\s]+/);
+  if (parts.length === 2 && /^\d{1,2}$/.test(parts[0]) && /^\d{1,2}$/.test(parts[1])) [h, m] = parts.map(Number);
+  else if (/^\d{1,4}$/.test(s)) [h, m] = s.length <= 2 ? [+s, 0] : [+s.slice(0, -2), +s.slice(-2)];
+  else return null;
+  if (h > 23 || m > 59) return null;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 // '09:05' -> '9:05' (formát ako v tabuľke)
 export const tm = t => fmt(toMin(t));
 

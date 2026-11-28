@@ -30,4 +30,8 @@ assert.equal(rows[25].split('\t')[0], '11:53');
 assert.equal(nextStep(emptyDay()).label, 'Zobudila sa ráno');
 assert.equal(nextStep({ ...emptyDay(), wake: '7:00' }).label, 'Začínam uspávať (1. spánok)');
 assert.equal(nextStep(d), null);
+const { parseTime } = await import('./logic.js');
+for (const [inp, out] of [['950', '09:50'], ['0950', '09:50'], ['9:50', '09:50'], ['9.5', '09:05'], ['7', '07:00'],
+  ['2358', '23:58'], ['', ''], ['  ', ''], ['2460', null], ['25', null], ['12345', null], ['ab', null], ['0', '00:00']])
+  assert.equal(parseTime(inp), out, inp);
 console.log('OK – všetky testy prešli');
