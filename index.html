@@ -117,6 +117,10 @@
   .time { width: 104px; min-width: 0; text-align: center; font-size: 22px; }
   .time::placeholder { color: var(--muted); opacity: .6; }
   .time.bad { border-color: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent); }
+  .napctl { display: flex; align-items: center; justify-content: center; gap: 16px; margin: -4px 0 14px; color: var(--muted); font-weight: 600; }
+  .napctl b { color: var(--ink); }
+  .napctl .icon-btn { font-size: 22px; font-weight: 700; }
+  .napctl .icon-btn:disabled { opacity: .35; }
   .card.bo { background: color-mix(in srgb, var(--peach) 45%, var(--card)); border-style: dashed; box-shadow: none; }
   .card.bo > summary { min-height: 54px; padding: 10px 16px; }
   .card.bo h2 { font-size: 17px; }
@@ -198,7 +202,7 @@
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { emptyDay, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=12'; // verzia drží index a logiku v súlade po nasadení
+import { emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=13'; // verzia drží index a logiku v súlade po nasadení
 
 const KEY = 'spanok.v1';
 let db = load();
@@ -234,7 +238,9 @@ function keyOf(dt) {
 }
 const shift = (key, n) => { const d = new Date(key + 'T12:00'); d.setDate(d.getDate() + n); return keyOf(d); };
 const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const day = () => (db[cur] ||= emptyDay());
+// Nový deň preberie počet spánkov z posledného zapísaného dňa.
+const lastNapCount = () => db[Object.keys(db).filter(k => k < cur).sort().at(-1)]?.naps.length || 2;
+const day = () => (db[cur] ||= emptyDay(lastNapCount()));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const WEEKDAY = ['nedeľa', 'pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', 'sobota'];
 
@@ -377,19 +383,21 @@ function renderDay() {
   const dt = new Date(cur + 'T12:00');
   const isToday = cur === keyOf(new Date());
   // Predvolene otvorené: Ráno (jeden riadok) a posledná karta s údajmi; ostatné sa rozkliknú.
-  const ids = ['rano', 'n0', 'n1', 'vecer', 'noc'];
+  const N = d.naps.length;
+  const ids = ['rano', ...d.naps.map((_, i) => 'n' + i), 'vecer', 'noc'];
   const filled = [!!d.wake, ...d.naps.map(n => !!(n.settle || n.start || n.end)), !!(d.bed.settle || d.bed.start), d.night.length > 0];
   const stepId = !step ? 'noc' : step.path[0] === 'wake' ? 'rano' : step.path[0] === 'naps' ? 'n' + step.path[1] : 'vecer';
   const lastFilled = ids[filled.lastIndexOf(true)];
   const night = isNightTime() && (cur === nightKey() || cur === keyOf(new Date()));
   const dflt = id => id === 'rano' || id === lastFilled || (!lastFilled && id === stepId) || (night && id === 'noc');
-  const lastBo = c.bo3 ?? c.bo2 ?? c.bo1;
+  const lastBo = [...c.bo].reverse().find(x => x != null);
   // Bdelé okno, ktoré práve beží, je otvorené.
-  const [n0, n1] = d.naps;
-  const boNow = [!!d.wake && !n0.start, !!n0.end && !n1.start, !!(n1.end || n0.end) && !!n1.end && !d.bed.start];
+  const boNow = c.bo.map((_, i) => !!(i ? d.naps[i - 1].end : d.wake) && !(i < N ? d.naps[i].start : d.bed.start));
+  const boLabel = i => i === 0 ? 'ráno → 1. spánok' : i === N ? `${N}. spánok → noc` : `${i}. → ${i + 1}. spánok`;
+  const boFor = i => boCard(i + 1, i < N ? ['naps', i] : ['bed'], boLabel(i), c.bo[i], boNow[i]);
   const nextIcon = !step ? I.moon : step.path[0] === 'bed' ? I.moon : STEP_ICON[step.path.at(-1)];
   const napCard = i => {
-    const p = ['naps', i], len = i === 0 ? c.s1 : c.s2;
+    const p = ['naps', i], len = c.s[i];
     return card('n' + i, dflt('n' + i), { icon: I.bed, title: `${i + 1}. denný spánok`, meta: len != null ? 'spala ' + fmt(len) : '', art: 'den' }, `
       ${timeRow(I.crib, 'Začiatok uspávania', [...p, 'settle'])}
       ${timeRow(I.zz, 'Zaspala', [...p, 'start'])}
@@ -415,11 +423,13 @@ function renderDay() {
     <div class="stat">${I.sun}<b>${fmt(c.day) || '–'}</b><span>dĺžka dňa</span></div>
   </section>
   ${card('rano', dflt('rano'), { title: 'Ráno', art: 'rano' }, timeRow(I.alarm, 'Budíček', ['wake']))}
-  ${boCard(1, ['naps', 0], 'ráno → 1. spánok', c.bo1, boNow[0])}
-  ${napCard(0)}
-  ${boCard(2, ['naps', 1], '1. → 2. spánok', c.bo2, boNow[1])}
-  ${napCard(1)}
-  ${boCard(3, ['bed'], '2. spánok → noc', c.bo3, boNow[2])}
+  ${d.naps.map((_, i) => boFor(i) + napCard(i)).join('')}
+  <div class="napctl">
+    <button class="icon-btn" data-naps="-1" aria-label="Menej denných spánkov" ${N <= MIN_NAPS ? 'disabled' : ''}>−</button>
+    <span>Denné spánky: <b>${N}</b></span>
+    <button class="icon-btn" data-naps="1" aria-label="Viac denných spánkov" ${N >= MAX_NAPS ? 'disabled' : ''}>+</button>
+  </div>
+  ${boFor(N)}
   ${card('vecer', dflt('vecer'), { icon: I.moon, title: 'Večer', art: 'noc' }, `
     ${timeRow(I.crib, 'Začiatok uspávania', ['bed', 'settle'])}
     ${timeRow(I.zz, 'Zaspala', ['bed', 'start'])}`)}
@@ -501,6 +511,16 @@ document.addEventListener('click', e => {
   }
   if (t.id === 'copy') return copy();
   if (t.id === 'backup') return backup();
+  if (ds.naps) {
+    const naps = day().naps;
+    if (+ds.naps > 0 && naps.length < MAX_NAPS) naps.push(emptyNap());
+    else if (+ds.naps < 0 && naps.length > MIN_NAPS) {
+      const last = naps.at(-1);
+      if (Object.values(last).some(Boolean) && !confirm(`Odstrániť ${naps.length}. spánok aj so zapísanými časmi?`)) return;
+      naps.pop();
+    }
+    save(); render(); return;
+  }
   if (ds.snooze) { (ui.snooze ||= {})[ds.snooze] = Date.now() + SNOOZE_DAYS[ds.snooze] * 864e5; saveUi(); render(); return; }
   if (t.id === 'install-go' && installEvt) {
     installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); return;
@@ -573,7 +593,7 @@ async function restore(file) {
   try {
     const data = JSON.parse(await file.text());
     const ok = data && typeof data === 'object' && Object.entries(data).every(([k, d]) =>
-      /^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(d?.naps) && d.naps.length === 2 && Array.isArray(d.night) && d.bed);
+      /^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(d?.naps) && d.naps.length >= MIN_NAPS && d.naps.length <= MAX_NAPS && Array.isArray(d.night) && d.bed);
     if (!ok) throw new Error();
     if (!confirm(`Nahradiť súčasné údaje zálohou (${Object.keys(data).length} dní)?`)) return;
     db = data; save(); toast('Záloha obnovená'); render();
