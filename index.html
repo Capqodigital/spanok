@@ -9,6 +9,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="Jednoduchý spánkový denník dieťaťa do telefónu – časy jedným ťuknutím a export do tabuľky.">
+<meta property="og:title" content="Spánkový denník">
+<meta property="og:description" content="Časy spánku jedným ťuknutím a export do tabuľky poradkyne.">
+<meta property="og:image" content="https://capqodigital.github.io/spanok/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
     --bg: #f6f4fb; --card: #fff; --ink: #24223a; --muted: #7b7891; --line: #e7e3f1;
@@ -39,6 +46,9 @@
     padding: 14px; margin-bottom: 12px; }
   .card h2 { font-size: 15px; margin: 0 0 10px; display: flex; justify-content: space-between; }
   .card h2 span { color: var(--muted); font-weight: 500; }
+  .art { display: block; width: 100%; height: 96px; object-fit: contain; margin: -4px 0 4px; }
+  .empty .art { height: 180px; margin: 24px 0 8px; }
+  .empty { text-align: center; }
   .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
   .row label { flex: 1; font-size: 15px; }
   input[type=time], input[type=date] { font: inherit; font-size: 17px; padding: 8px 10px; min-width: 112px;
@@ -164,6 +174,7 @@ function napCard(i, c) {
   const p = ['naps', i];
   const len = i === 0 ? c.s1 : c.s2, bo = i === 0 ? c.bo1 : c.bo2;
   return `<section class="card">
+    <img class="art" src="img/den.webp" alt="" width="720" height="480" loading="lazy">
     <h2>${i + 1}. denný spánok <span>${len != null ? 'spala ' + fmt(len) : ''}</span></h2>
     ${timeRow('Začiatok uspávania', [...p, 'settle'])}
     ${timeRow('Zaspala', [...p, 'start'])}
@@ -191,10 +202,11 @@ function renderDay() {
     <div class="stat"><b>${fmt(c.day) || '–'}</b><span>dĺžka dňa</span></div>
   </section>
   <div style="height:12px"></div>
-  <section class="card"><h2>Ráno</h2>${timeRow('Budíček', ['wake'])}</section>
+  <section class="card"><img class="art" src="img/rano.webp" alt="" width="720" height="480"><h2>Ráno</h2>${timeRow('Budíček', ['wake'])}</section>
   ${napCard(0, c)}
   ${napCard(1, c)}
   <section class="card">
+    <img class="art" src="img/noc.webp" alt="" width="720" height="480" loading="lazy">
     <h2>Večer <span>${c.bo3 != null ? 'BO ' + fmt(c.bo3) : ''}</span></h2>
     ${timeRow('Začiatok uspávania', ['bed', 'settle'])}
     ${timeRow('Zaspala', ['bed', 'start'])}
@@ -216,7 +228,7 @@ function renderDay() {
 
 function renderHist() {
   const keys = Object.keys(db).sort().reverse();
-  if (!keys.length) return '<header><h1>História</h1></header><p class="muted">Zatiaľ žiadne záznamy.</p>';
+  if (!keys.length) return '<header><h1>História</h1></header><div class="empty"><img class="art" src="img/noc.webp" alt="" width="720" height="480"><p class="muted">Zatiaľ žiadne záznamy.</p></div>';
   return '<header><h1>História</h1></header>' + keys.map(k => {
     const d = db[k], c = calc(d);
     return `<button class="hist" data-open="${k}"><b>${dateLabel(k)}</b> ${WEEKDAY[new Date(k + 'T12:00').getDay()]}
