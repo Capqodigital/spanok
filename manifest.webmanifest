@@ -8,8 +8,38 @@
   "background_color": "#fbf3ea",
   "theme_color": "#fbf3ea",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any" },
-    { "src": "icon-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nočné budenie",
+      "short_name": "Budenie",
+      "description": "Zapíše čas nočného budenia",
+      "url": "./?akcia=budenie",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
