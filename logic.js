@@ -33,7 +33,7 @@ export function parseTime(str) {
 export const tm = t => fmt(toMin(t));
 
 export const MIN_NAPS = 1, MAX_NAPS = 5;
-export const emptyNap = () => ({ act: '', food: '', settle: '', start: '', end: '', wakeNote: '' });
+export const emptyNap = () => ({ act: '', food: '', settle: '', start: '', end: '', wakeNote: '', resettle: '' });
 export const emptyDay = (napCount = 2) => ({
   wake: '',
   naps: Array.from({ length: napCount }, emptyNap),
@@ -68,7 +68,8 @@ const napRows = i => [
   d => tm(d.naps[i]?.settle),
   d => tm(d.naps[i]?.start),
   d => tm(d.naps[i]?.end),
-  d => d.naps[i]?.wakeNote,
+  // Riadok „Prebudenie a spôsob douspania“: spôsob + čas douspania (resettle chýba v starších záznamoch).
+  d => [d.naps[i]?.wakeNote, d.naps[i]?.resettle && 'douspala ' + tm(d.naps[i].resettle)].filter(Boolean).join(', '),
   (d, c) => fmt(c.s[i]),
   (d, c) => fmt(c.bo[i]),
 ];

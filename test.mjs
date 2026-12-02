@@ -41,6 +41,9 @@ assert.equal(nextStep(three).label, 'Začínam večerné uspávanie');
 assert.equal(fmt(calc(three).bo[3]), '');
 assert.equal(exportTSV([['2026-08-24', three], ['2026-08-25', one]]).split('\n').length, 27 + 8);
 assert.equal(exportTSV([['2026-08-24', one]]).split('\n').length, 27); // 1 spánok sa zarovná na tabuľku s 2 spánkami
+// Čas douspania sa pridá k spôsobu douspania v riadku tabuľky.
+const ds = emptyDay(); Object.assign(ds.naps[0], { wakeNote: 'kojenie', resettle: '10:20' });
+assert.equal(exportTSV([['2026-08-24', ds]]).split('\n')[7], 'kojenie, douspala 10:20');
 const { parseTime } = await import('./logic.js');
 for (const [inp, out] of [['950', '09:50'], ['0950', '09:50'], ['9:50', '09:50'], ['9.5', '09:05'], ['7', '07:00'],
   ['2358', '23:58'], ['', ''], ['  ', ''], ['2460', null], ['25', null], ['12345', null], ['ab', null], ['0', '00:00']])
