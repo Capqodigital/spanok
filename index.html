@@ -64,6 +64,11 @@
   header { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px;
     position: sticky; top: 0; z-index: 5; padding: 12px 0 10px;
     background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); }
+  .kid { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 4px; padding: 3px 12px 3px 8px;
+    border-radius: 999px; background: var(--peach); color: var(--soft-ink); font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+  .kid svg { width: 16px; height: 16px; }
+  .guide input { width: 100%; font: inherit; font-size: 17px; min-height: 48px; padding: 0 12px; margin-bottom: 10px;
+    border-radius: var(--r-field); border: 1px solid var(--line); background: var(--field); color: var(--ink); }
   header h1 { font-size: 26px; margin: 0; text-align: center; letter-spacing: -.01em; line-height: 1.1; }
   header small { display: block; font-size: 14px; color: var(--muted); font-weight: 600; margin-top: 2px; }
   .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center;
@@ -211,7 +216,7 @@
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=16'; // verzia drží index a logiku v súlade po nasadení
+import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=17'; // verzia drží index a logiku v súlade po nasadení
 
 const KEY = 'spanok.v1';
 let db = load();
@@ -236,7 +241,12 @@ navigator.storage?.persist?.();
 const UI_KEY = 'spanok.ui';
 let ui = (() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } })();
 const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch {} };
-const SNOOZE_DAYS = { install: 3, notif: 1, 'notif-denied': 30, backup: 2 };
+const SNOOZE_DAYS = { name: 7, install: 3, notif: 1, 'notif-denied': 30, backup: 2 };
+const kidName = () => ui.childName || '';
+function setKidName(v) {
+  ui.childName = String(v || '').trim().slice(0, 30); saveUi();
+  toast(ui.childName ? 'Uložené' : 'Meno odstránené'); render();
+}
 const snoozed = id => Date.now() < (ui.snooze?.[id] || 0);
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -294,6 +304,10 @@ const guide = (id, icon, title, text, action) => `
 
 function guides() {
   const out = [], standalone = isStandalone();
+  if (!kidName() && !snoozed('name')) out.push(`<section class="guide">${I.heart}<div><b>Ako sa volá vaše dieťa?</b>
+    <p>Meno sa zobrazí hore v aplikácii. Ostáva len v tomto telefóne.</p>
+    <input id="name-input" maxlength="30" autocomplete="off" placeholder="napr. Dianka" aria-label="Meno dieťaťa">
+    <div class="guide-btns"><button class="btn primary" id="name-go">Uložiť</button><button class="link" data-snooze="name">Neskôr</button></div></div></section>`);
   if (!standalone && !snoozed('install')) out.push(guide('install', I.phone, 'Pridaj si aplikáciu na plochu',
     isIOS ? 'V Safari ťukni dole na <b>Zdieľať</b> (štvorček so šípkou hore) a vyber <b>Pridať na plochu</b>. Potom ju otváraj už len z plochy – inak nebudú fungovať nočné upozornenia.'
       : installEvt ? 'Budeš ju mať na ploche ako bežnú aplikáciu a otvoríš ju jedným ťuknutím.'
@@ -347,6 +361,7 @@ const I = {
   zz: svg('<path d="M4 11h6l-6 7h6M14 4h6l-6 7h6"/>'),
   rise: svg('<path d="M12 2v6M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/>'),
   moon: svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+  heart: svg('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>'),
   phone: svg('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 8v6M9 11h6M11 18h2"/>'),
   note: svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
   down: svg('<path d="m6 9 6 6 6-6"/>'),
@@ -396,7 +411,7 @@ function summary(d, c) {
   const range = (a, b) => a || b ? ` <small>${fmt(toMinutes(a)) || '?'}–${fmt(toMinutes(b)) || '?'}</small>` : '';
   const boName = i => i === 0 ? 'ráno → 1. spánok' : i === N ? `${N}. spánok → noc` : `${i}. → ${i + 1}. spánok`;
   return `<section class="card plain sum">
-    <h2>Súhrn dňa</h2>
+    <h2>Súhrn dňa${kidName() ? ` <small>${esc(kidName())}</small>` : ''}</h2>
     <h3>Spánky</h3>
     ${d.naps.map((n, i) => row(`${i + 1}. spánok${range(n.start, n.end)}`, v(c.s[i]))).join('')}
     <h3>Bdelé okná</h3>
@@ -443,7 +458,7 @@ function renderDay() {
   return `
   <header>
     <button class="icon-btn" data-shift="-1" aria-label="Predchádzajúci deň">${I.left}</button>
-    <h1>${dateLabel(cur)} <small>${WEEKDAY[dt.getDay()]}${isToday ? ' · dnes' : ''}</small></h1>
+    <h1>${kidName() ? `<span class="kid">${I.heart}${esc(kidName())}</span><br>` : ''}${dateLabel(cur)} <small>${WEEKDAY[dt.getDay()]}${isToday ? ' · dnes' : ''}</small></h1>
     ${cur < keyOf(new Date()) ? `<button class="icon-btn" data-shift="1" aria-label="Ďalší deň">${I.right}</button>` : I.sprig}
   </header>
   ${night ? (() => { const n = (db[nightKey()]?.night || []).length; return `<button class="next night" data-nightnow>${I.moon}
@@ -504,6 +519,11 @@ function renderExport() {
     <p class="muted">V tabuľke klikni na bunku v riadku <b>Dátum</b> pod prvým dňom a vlož (Ctrl+V).
     Vyplní sa celý stĺpec za každý deň vrátane dopočítaných dĺžok.</p>
     <div id="fb"></div>
+  </section>
+  <section class="card plain">
+    <h2>Dieťa</h2>
+    <div class="field"><label for="set-name">Meno (zobrazí sa hore v aplikácii)</label>
+      <input id="set-name" class="sel" style="width:100%" maxlength="30" autocomplete="off" value="${esc(kidName())}" placeholder="napr. Dianka"></div>
   </section>
   <section class="card plain">
     <h2>Nočný režim</h2>
@@ -570,6 +590,7 @@ document.addEventListener('click', e => {
   if (t.id === 'install-go' && installEvt) {
     installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); return;
   }
+  if (t.id === 'name-go') { setKidName(document.getElementById('name-input').value); return; }
   if (t.id === 'notif-go') {
     Notification.requestPermission().then(p => {
       toast(p === 'granted' ? 'Upozornenia sú zapnuté' : 'Upozornenia ostali vypnuté');
@@ -603,6 +624,7 @@ document.addEventListener('change', e => {
     if (ds.time === 'bed.start' && v) nightNotif(true);
     return;
   }
+  if (e.target.id === 'set-name') { setKidName(e.target.value); return; }
   if (e.target.id === 'set-night' || e.target.id === 'set-day') {
     ui[e.target.id === 'set-night' ? 'nightFrom' : 'dayFrom'] = +e.target.value; saveUi(); toast('Uložené');
   }
@@ -649,6 +671,8 @@ async function restore(file) {
 }
 
 render();
+const urlName = new URLSearchParams(location.search).get('meno');
+if (urlName) { history.replaceState(null, '', location.pathname); setKidName(urlName); }
 if (new URLSearchParams(location.search).get('akcia') === 'budenie') {
   history.replaceState(null, '', location.pathname);
   addNightWake();
