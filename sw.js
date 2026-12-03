@@ -1,6 +1,6 @@
 // Offline cache. Pri zmene súborov zvýš verziu, nech sa telefón aktualizuje.
-const CACHE = 'spanok-v18';
-const FILES = ['./', 'index.html', 'logic.js?v=18', 'manifest.webmanifest', 'icon-192.png', 'icon-512.webp', 'img/rano.webp', 'img/den.webp', 'img/noc.webp'];
+const CACHE = 'spanok-v19';
+const FILES = ['./', 'index.html', 'logic.js?v=19', 'manifest.webmanifest', 'icon-192.png', 'icon-512.webp', 'img/rano.webp', 'img/den.webp', 'img/noc.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -124,7 +124,7 @@
     border: 1px solid var(--line); border-radius: var(--r-field); background: var(--field); color: var(--ink); }
   .time { width: 104px; min-width: 0; text-align: center; font-size: 22px; }
   .time::placeholder { color: var(--muted); opacity: .6; }
-  .time.bad { border-color: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent); }
+  .sel.bad, .time.bad { border-color: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent); }
   .napctl { display: flex; align-items: center; justify-content: center; gap: 16px; margin: -4px 0 14px; color: var(--muted); font-weight: 600; }
   .napctl b { color: var(--ink); }
   .napctl .icon-btn { font-size: 22px; font-weight: 700; }
@@ -216,10 +216,11 @@
   <button data-tab="day"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Deň</button>
   <button data-tab="hist"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12M10 20V6M16 20v-9M22 20H2"/></svg>História</button>
   <button data-tab="export"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v9M8 17l4 4 4-4"/><path d="M20.4 16.4A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/></svg>Export</button>
+  <button data-tab="settings"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Nastavenia</button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=18'; // verzia drží index a logiku v súlade po nasadení
+import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=19'; // verzia drží index a logiku v súlade po nasadení
 
 const KEY = 'spanok.v1';
 let db = load();
@@ -526,9 +527,31 @@ function renderExport() {
     <div id="fb"></div>
   </section>
   <section class="card plain">
+    <h2>Záloha</h2>
+    <p class="muted">Údaje sú uložené len v tomto telefóne. Raz za týždeň si ulož zálohu – telefón ponúkne, kam ju poslať (e-mail, Disk Google, WhatsApp).</p>
+    <button class="btn" id="backup">Uložiť zálohu</button>
+    <label class="btn" style="display:flex;align-items:center;justify-content:center">Obnoviť zo zálohy
+      <input type="file" id="restore" accept="application/json,.json" hidden></label>
+  </section>`;
+}
+
+function renderSettings() {
+  return `<header><h1>Nastavenia</h1></header>
+  <section class="card plain">
     <h2>Dieťa</h2>
     <div class="field"><label for="set-name">Meno (zobrazí sa hore v aplikácii)</label>
       <input id="set-name" class="sel" style="width:100%" maxlength="30" autocomplete="off" value="${esc(kidName())}" placeholder="napr. Dianka"></div>
+    <div class="field"><label for="set-birthDate">Dátum narodenia</label>
+      <input id="set-birthDate" data-set="birthDate" class="sel" style="width:100%" type="date" max="${keyOf(new Date())}" value="${esc(ui.birthDate || '')}"></div>
+  </section>
+  <section class="card plain">
+    <h2>Rodič</h2>
+    <div class="field"><label for="set-parentName">Meno a priezvisko</label>
+      <input id="set-parentName" data-set="parentName" class="sel" style="width:100%" type="text" maxlength="60" autocomplete="name" value="${esc(ui.parentName || '')}"></div>
+    <div class="field"><label for="set-phone">Telefón</label>
+      <input id="set-phone" data-set="phone" class="sel" style="width:100%" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+421 …" value="${esc(ui.phone || '')}"></div>
+    <div class="field"><label for="set-email">E-mail</label>
+      <input id="set-email" data-set="email" class="sel" style="width:100%" type="email" maxlength="80" autocomplete="email" inputmode="email" value="${esc(ui.email || '')}"></div>
   </section>
   <section class="card plain">
     <h2>Nočný režim</h2>
@@ -538,19 +561,13 @@ function renderExport() {
     <div class="row"><label for="set-day">Deň začína o</label>
       <select id="set-day" class="sel">${[4, 5, 6, 7, 8, 9].map(h => `<option value="${h}" ${h === dayFrom() ? 'selected' : ''}>${h}:00</option>`).join('')}</select></div>
   </section>
-  <section class="card plain">
-    <h2>Záloha</h2>
-    <p class="muted">Údaje sú uložené len v tomto telefóne. Raz za týždeň si ulož zálohu – telefón ponúkne, kam ju poslať (e-mail, Disk Google, WhatsApp).</p>
-    <button class="btn" id="backup">Uložiť zálohu</button>
-    <label class="btn" style="display:flex;align-items:center;justify-content:center">Obnoviť zo zálohy
-      <input type="file" id="restore" accept="application/json,.json" hidden></label>
-  </section>`;
+  <p class="muted" style="text-align:center">Všetky údaje sú uložené len v tomto telefóne.</p>`;
 }
 
 function render() {
   const app = document.getElementById('app');
   const y = window.scrollY;
-  app.innerHTML = tab === 'day' ? renderDay() : tab === 'hist' ? renderHist() : renderExport();
+  app.innerHTML = tab === 'day' ? renderDay() : tab === 'hist' ? renderHist() : tab === 'settings' ? renderSettings() : renderExport();
   document.querySelectorAll('nav button').forEach(b =>
     b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   window.scrollTo(0, y);
@@ -630,6 +647,12 @@ document.addEventListener('change', e => {
     return;
   }
   if (e.target.id === 'set-name') { setKidName(e.target.value); return; }
+  if (e.target.dataset.set) {
+    const el = e.target;
+    if (!el.checkValidity()) { el.classList.add('bad'); toast(el.type === 'email' ? 'Skontroluj e-mail' : 'Skontroluj údaj'); return; }
+    el.classList.remove('bad');
+    ui[el.dataset.set] = el.value.trim(); saveUi(); toast('Uložené'); return;
+  }
   if (e.target.id === 'set-night' || e.target.id === 'set-day') {
     ui[e.target.id === 'set-night' ? 'nightFrom' : 'dayFrom'] = +e.target.value; saveUi(); toast('Uložené');
   }
