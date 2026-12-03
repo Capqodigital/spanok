@@ -64,9 +64,12 @@
   header { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px;
     position: sticky; top: 0; z-index: 5; padding: 12px 0 10px;
     background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); }
-  .kid { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 4px; padding: 3px 12px 3px 8px;
-    border-radius: 999px; background: var(--peach); color: var(--soft-ink); font-size: 15px; font-weight: 700; letter-spacing: .01em; }
-  .kid svg { width: 16px; height: 16px; }
+  /* Meno dieťaťa ako hlavný nadpis: veľké, so zvýraznením ako ťahom štetca. */
+  .kid { display: inline-flex; align-items: center; gap: 8px; font-size: 32px; font-weight: 700; letter-spacing: -.01em;
+    line-height: 1.15; color: var(--ink); padding: 0 6px;
+    background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) 38%, transparent) 58%, color-mix(in srgb, var(--accent) 38%, transparent) 90%, transparent 90%); }
+  .kid svg { width: 22px; height: 22px; color: var(--accent); fill: color-mix(in srgb, var(--accent) 30%, transparent); }
+  header h1.has-kid small { font-size: 15px; margin-top: 6px; }
   .guide input { width: 100%; font: inherit; font-size: 17px; min-height: 48px; padding: 0 12px; margin-bottom: 10px;
     border-radius: var(--r-field); border: 1px solid var(--line); background: var(--field); color: var(--ink); }
   header h1 { font-size: 26px; margin: 0; text-align: center; letter-spacing: -.01em; line-height: 1.1; }
@@ -216,7 +219,7 @@
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=17'; // verzia drží index a logiku v súlade po nasadení
+import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=18'; // verzia drží index a logiku v súlade po nasadení
 
 const KEY = 'spanok.v1';
 let db = load();
@@ -458,7 +461,9 @@ function renderDay() {
   return `
   <header>
     <button class="icon-btn" data-shift="-1" aria-label="Predchádzajúci deň">${I.left}</button>
-    <h1>${kidName() ? `<span class="kid">${I.heart}${esc(kidName())}</span><br>` : ''}${dateLabel(cur)} <small>${WEEKDAY[dt.getDay()]}${isToday ? ' · dnes' : ''}</small></h1>
+    ${kidName()
+      ? `<h1 class="has-kid"><span class="kid">${esc(kidName())}${I.heart}</span><small>${dateLabel(cur)} · ${WEEKDAY[dt.getDay()]}${isToday ? ' · dnes' : ''}</small></h1>`
+      : `<h1>${dateLabel(cur)} <small>${WEEKDAY[dt.getDay()]}${isToday ? ' · dnes' : ''}</small></h1>`}
     ${cur < keyOf(new Date()) ? `<button class="icon-btn" data-shift="1" aria-label="Ďalší deň">${I.right}</button>` : I.sprig}
   </header>
   ${night ? (() => { const n = (db[nightKey()]?.night || []).length; return `<button class="next night" data-nightnow>${I.moon}
