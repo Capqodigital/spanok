@@ -42,14 +42,16 @@ export const emptyDay = (napCount = 2) => ({
   note: '',
 });
 
+const sum = xs => { const k = xs.filter(x => x != null); return k.length ? k.reduce((a, b) => a + b, 0) : null; };
+
 // s[i] = dĺžka i-teho spánku; bo[i] = bdelé okno pred i-tym spánkom, bo[naps.length] = posledné pred nocou.
 export function calc(d) {
   const s = d.naps.map(n => dur(n.start, n.end));
   const bo = d.naps.map((n, i) => dur(i ? d.naps[i - 1].end : d.wake, n.start));
   const lastEnd = [...d.naps].reverse().find(n => n.end)?.end || d.wake;
   bo.push(dur(lastEnd, d.bed.start));
-  const known = s.filter(x => x != null);
-  return { s, bo, naps: known.length ? known.reduce((a, b) => a + b, 0) : null, day: dur(d.wake, d.bed.start) };
+  // awake = súčet známych bdelých okien (cez deň od budíčka po zaspatie na noc).
+  return { s, bo, naps: sum(s), awake: sum(bo), day: dur(d.wake, d.bed.start) };
 }
 
 // '2026-08-24' -> '24.8.'

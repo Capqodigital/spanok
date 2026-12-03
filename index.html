@@ -124,6 +124,13 @@
   .card.bo { background: color-mix(in srgb, var(--peach) 45%, var(--card)); border-style: dashed; box-shadow: none; }
   .card.bo > summary { min-height: 54px; padding: 10px 16px; }
   .card.bo h2 { font-size: 17px; }
+  .sum h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 4px; }
+  .sum-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0;
+    border-bottom: 1px solid var(--line); font-size: 15px; }
+  .sum-row:last-child { border-bottom: 0; }
+  .sum-row b { font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sum-row small { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sum-row.total b { color: var(--soft-ink); font-size: 19px; }
   .sel { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 0 12px; border-radius: var(--r-field);
     border: 1px solid var(--line); background: var(--field); color: var(--ink); }
   .now { min-width: 64px; min-height: 48px; border: 0; border-radius: var(--r-small); padding: 0 12px;
@@ -204,7 +211,7 @@
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=15'; // verzia drží index a logiku v súlade po nasadení
+import { toMin as toMinutes, emptyDay, emptyNap, MIN_NAPS, MAX_NAPS, calc, fmt, exportTSV, nextStep, get, set, dateLabel, parseTime } from './logic.js?v=16'; // verzia drží index a logiku v súlade po nasadení
 
 const KEY = 'spanok.v1';
 let db = load();
@@ -382,6 +389,26 @@ const card = (id, open, { icon = '', title, meta = '', art = '', cls = '' }, bod
     <div class="body">${body}</div>
   </details>`;
 
+// Súhrn dňa: jednotlivé spánky, bdelé okná a celkové časy na jednom mieste.
+function summary(d, c) {
+  const N = d.naps.length, v = m => fmt(m) || '–';
+  const row = (label, val, cls = '') => `<div class="sum-row ${cls}"><span>${label}</span><b>${val}</b></div>`;
+  const range = (a, b) => a || b ? ` <small>${fmt(toMinutes(a)) || '?'}–${fmt(toMinutes(b)) || '?'}</small>` : '';
+  const boName = i => i === 0 ? 'ráno → 1. spánok' : i === N ? `${N}. spánok → noc` : `${i}. → ${i + 1}. spánok`;
+  return `<section class="card plain sum">
+    <h2>Súhrn dňa</h2>
+    <h3>Spánky</h3>
+    ${d.naps.map((n, i) => row(`${i + 1}. spánok${range(n.start, n.end)}`, v(c.s[i]))).join('')}
+    <h3>Bdelé okná</h3>
+    ${c.bo.map((b, i) => row(boName(i), v(b))).join('')}
+    <h3>Spolu</h3>
+    ${row('Celkový denný spánok', v(c.naps), 'total')}
+    ${row('Celkové bdelé okná', v(c.awake), 'total')}
+    ${row(`Dĺžka dňa${range(d.wake, d.bed.start)}`, v(c.day), 'total')}
+    ${row('Nočné budenia', d.night.length ? d.night.length + '×' : '–', 'total')}
+  </section>`;
+}
+
 function renderDay() {
   const d = day(), c = calc(d), step = nextStep(d);
   const dt = new Date(cur + 'T12:00');
@@ -451,7 +478,8 @@ function renderDay() {
       </li>`).join('')}
     </ul>
     <button class="btn" data-night>+ Budenie teraz</button>`)}
-  ${card('note', !!d.note, { icon: I.note, title: 'Poznámky ku dňu' }, textField('Poznámka', ['note'], 'note'))}`;
+  ${card('note', !!d.note, { icon: I.note, title: 'Poznámky ku dňu' }, textField('Poznámka', ['note'], 'note'))}
+  ${summary(d, c)}`;
 }
 
 function renderHist() {

@@ -18,6 +18,8 @@ assert.equal(fmt(c.bo[1]), '2:55');
 assert.equal(fmt(c.bo[2]), '4:33');
 assert.equal(fmt(c.naps), '1:20');
 assert.equal(fmt(c.day), '11:53');
+assert.equal(fmt(c.awake), '10:33'); // 3:05 + 2:55 + 4:33; spánky 1:20 + bdelé 10:33 = deň 11:53
+assert.equal(c.naps + c.awake, c.day);
 assert.equal(dur('23:50', '0:20'), 30);
 
 assert.equal(sheetRows(2).length, 27);
